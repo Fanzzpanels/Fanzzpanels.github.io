@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>V-PANEL ADMIN (ROLE SYSTEM)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:Poppins;margin:0;padding:0}
+body{background:#000;color:#fff}
+.header{height:60px;background:#111;display:flex;align-items:center;padding:0 15px;justify-content:space-between}
+.menu-btn{font-size:28px;cursor:pointer}
+.header-title{font-size:20px;font-weight:700;color:#ff4a4a}
+.sidebar{position:fixed;top:60px;left:-240px;width:240px;height:100%;background:#111;padding:20px;transition:.3s;z-index:10}
+.sidebar button{width:100%;padding:12px;border:none;border-radius:12px;background:#ff2a2a;color:#fff;font-weight:700;margin-bottom:12px}
+.content{padding:20px;margin-top:60px;display:flex;justify-content:center}
+.panel{width:100%;max-width:440px}
+.card{background:#0b0b0b;padding:25px;border-radius:20px;box-shadow:0 0 30px rgba(255,0,0,.5);margin-bottom:20px}
+input,select{width:100%;padding:12px;margin:8px 0;border-radius:12px;border:none;background:#222;color:white}
+button.add{width:100%;padding:14px;border:none;border-radius:15px;background:linear-gradient(135deg,#ff2a2a,#ff5a5a);color:white;font-weight:700}
+.banner{text-align:center;font-size:22px;font-weight:700;color:#ff4a4a;margin-bottom:10px}
+.message{text-align:center;margin-top:10px;font-weight:700}
+.user{background:#222;padding:15px;border-radius:15px;margin-bottom:12px;font-size:14px}
+.active{color:lime}.expired{color:red}
+</style>
+</head>
+<body>
+
+<div class="header">
+ <div class="menu-btn" onclick="toggle()">☰</div>
+ <div class="header-title">V-PANEL ADMIN</div>
+</div>
+
+<div class="sidebar" id="sb">
+ <button onclick="showPage('create')">CREATE USER</button>
+ <button onclick="showPage('list')">LIST USER</button>
+ <button onclick="showPage('delete')">DELETE USER</button>
+ <button onclick="showPage('topup')">TOP UP COINS</button>
+ <button onclick="showPage('role')">SET ROLE</button>
+</div>
+
+<div class="content">
+<div class="panel">
+
+<div id="create" class="card">
+<div class="banner">Create User</div>
+<input id="cuser" placeholder="Username">
+<input id="cpass" placeholder="Password">
+<button class="add" onclick="addUser()">Add User</button>
+<div class="message" id="cmsg"></div>
+</div>
+
+<div id="list" class="card" style="display:none">
+<div class="banner">User List</div>
+<div id="users"></div>
+</div>
+
+<div id="delete" class="card" style="display:none">
+<div class="banner">Delete User</div>
+<input id="duser" placeholder="Username">
+<button class="add" onclick="delUser()">Delete</button>
+<div class="message" id="dmsg"></div>
+</div>
+
+<div id="topup" class="card" style="display:none">
+<div class="banner">Top Up Coins</div>
+<input id="tuser" placeholder="Username">
+<select id="tamount">
+<option value="50">50 Coins</option>
+<option value="100">100 Coins</option>
+<option value="250">250 Coins</option>
+<option value="500">500 Coins</option>
+</select>
+<button class="add" onclick="topup()">Add Coins</button>
+<div class="message" id="tmsg"></div>
+</div>
+
+<div id="role" class="card" style="display:none">
+<div class="banner">Set User Role</div>
+<input id="ruser" placeholder="Username">
+<select id="rrole">
+<option value="VIP">VIP</option>
+<option value="admin">Admin</option>
+<option value="owner">Owner</option>
+</select>
+<button class="add" onclick="setRole()">Update Role</button>
+<div class="message" id="rmsg"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+firebase.initializeApp({
+ apiKey:"AIzaSyBItiPGppAZwHx9DY9zQu7p-ieUFFdVJmA",
+ databaseURL:"https://fanzzpanels-default-rtdb.firebaseio.com"
+});
+var db=firebase.database();
+
+function toggle(){
+ sb.style.left = sb.style.left=='0px' ? '-240px' : '0px';
+}
+function showPage(id){
+ ['create','list','delete','topup','role'].forEach(p=>{
+  document.getElementById(p).style.display = p==id?'block':'none';
+ });
+ toggle();
+}
+
+function addUser(){
+ if(!cuser.value||!cpass.value){
+  cmsg.innerText="⚠ Lengkapi data";cmsg.style.color="orange";return;
+ }
+ db.ref("users/"+cuser.value).set({
+  password:cpass.value,
+  role:"VIP",
+  coins:0,
+  expire:9999999999999
+ });
+ cmsg.innerText="✅ User dibuat";cmsg.style.color="lime";
+}
+
+function delUser(){
+ if(!duser.value){dmsg.innerText="⚠ Isi username";dmsg.style.color="orange";return}
+ db.ref("users/"+duser.value).once("value").then(s=>{
+  if(!s.exists()){dmsg.innerText="❌ User tidak ada";dmsg.style.color="red";return}
+  db.ref("users/"+duser.value).remove();
+  dmsg.innerText="🗑 User dihapus";dmsg.style.color="red";
+ });
+}
+
+function topup(){
+ if(!tuser.value){tmsg.innerText="⚠ Isi username";tmsg.style.color="orange";return}
+ let amt=parseInt(tamount.value);
+ db.ref("users/"+tuser.value).once("value").then(s=>{
+  if(!s.exists()){tmsg.innerText="❌ User tidak ada";tmsg.style.color="red";return}
+  let c=s.val().coins||0;
+  db.ref("users/"+tuser.value+"/coins").set(c+amt);
+  tmsg.innerText="✅ +"+amt+" coins";tmsg.style.color="lime";
+ });
+}
+
+function setRole(){
+ if(!ruser.value){rmsg.innerText="⚠ Isi username";rmsg.style.color="orange";return}
+ let role=rrole.value;
+ db.ref("users/"+ruser.value).once("value").then(s=>{
+  if(!s.exists()){rmsg.innerText="❌ User tidak ada";rmsg.style.color="red";return}
+  db.ref("users/"+ruser.value+"/role").set(role);
+  rmsg.innerText="✅ Role diubah ke "+role;
+  rmsg.style.color="lime";
+ });
+}
+
+db.ref("users").on("value",s=>{
+ let html="";
+ let now=Date.now();
+ s.forEach(c=>{
+  let d=c.val();
+  let st=d.expire>now?"<span class='active'>ACTIVE</span>":"<span class='expired'>EXPIRED</span>";
+  html+=`<div class='user'>
+  👤 ${c.key}<br>
+  🎖 ${d.role} | 💰 ${d.coins||0} coins<br>
+  ${st}
+  </div>`;
+ });
+ users.innerHTML = html || "<div style='color:#aaa'>No users</div>";
+});
+</script>
+</body>
+</html>
